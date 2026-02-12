@@ -1,0 +1,22 @@
+{
+  "name": "tennis-reserve",
+  "private": true,
+  "scripts": {
+    "prepare": "husky install",
+    "format": "prettier --write \"**/*.{js,ts,css,md,json}\"",
+    "lint": "prettier --check \"**/*.{js,ts,css,md,json}\"",
+    "test:playwright": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58.2",
+    "husky": "^9.0.11",
+    "lint-staged": "^15.2.9",
+    "playwright": "^1.50.0",
+    "prettier": "^3.2.5"
+  },
+  "lint-staged": {
+    "**/*.{js,ts,css,md,json}": [
+      "prettier --write"
+    ]
+  }
+}

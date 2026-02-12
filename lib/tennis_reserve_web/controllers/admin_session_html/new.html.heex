@@ -1,0 +1,25 @@
+<div class="page-shell">
+  <section class="auth-card">
+    <div class="auth-header">
+      <svg class="auth-ball" viewBox="0 0 40 40" aria-hidden="true">
+        <circle cx="20" cy="20" r="16" fill="none" stroke="currentColor" stroke-width="1.5" />
+        <path d="M8 20c4-6 12-6 24 0" fill="none" stroke="currentColor" stroke-width="1" />
+        <path d="M8 20c4 6 12 6 24 0" fill="none" stroke="currentColor" stroke-width="1" />
+      </svg>
+      <h1>Dobry den!</h1>
+      <p>Prihlaste se pro spravu.</p>
+    </div>
+
+    <.form for={%{}} as={:admin} action={~p"/admin/login"} class="form-stack">
+      <label>
+        <span>Email</span>
+        <input name="admin[email]" type="email" placeholder="vas@email.cz" required />
+      </label>
+      <label>
+        <span>Heslo</span>
+        <input name="admin[password]" type="password" placeholder="------" required />
+      </label>
+      <button class="btn-primary" type="submit">Prihlasit</button>
+    </.form>
+  </section>
+</div>

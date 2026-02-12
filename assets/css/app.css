@@ -1,0 +1,906 @@
+/* See the Tailwind configuration guide for advanced usage
+   https://tailwindcss.com/docs/configuration */
+
+@import 'tailwindcss' source(none);
+@source "../css";
+@source "../js";
+@source "../../lib/tennis_reserve_web";
+
+/* A Tailwind plugin that makes "hero-#{ICON}" classes available.
+   The heroicons installation itself is managed by your mix.exs */
+@plugin "../vendor/heroicons";
+
+/* daisyUI Tailwind Plugin. You can update this file by fetching the latest version with:
+   curl -sLO https://github.com/saadeghi/daisyui/releases/latest/download/daisyui.js
+   Make sure to look at the daisyUI changelog: https://daisyui.com/docs/changelog/ */
+@plugin "../vendor/daisyui" {
+  themes: false;
+}
+
+/* daisyUI theme plugin. You can update this file by fetching the latest version with:
+  curl -sLO https://github.com/saadeghi/daisyui/releases/latest/download/daisyui-theme.js
+  We ship with two themes, a light one inspired on Phoenix colors and a dark one inspired
+  on Elixir colors. Build your own at: https://daisyui.com/theme-generator/ */
+@plugin "../vendor/daisyui-theme" {
+  name: 'dark';
+  default: false;
+  prefersdark: true;
+  color-scheme: 'dark';
+  --color-base-100: oklch(30.33% 0.016 252.42);
+  --color-base-200: oklch(25.26% 0.014 253.1);
+  --color-base-300: oklch(20.15% 0.012 254.09);
+  --color-base-content: oklch(97.807% 0.029 256.847);
+  --color-primary: oklch(58% 0.233 277.117);
+  --color-primary-content: oklch(96% 0.018 272.314);
+  --color-secondary: oklch(58% 0.233 277.117);
+  --color-secondary-content: oklch(96% 0.018 272.314);
+  --color-accent: oklch(60% 0.25 292.717);
+  --color-accent-content: oklch(96% 0.016 293.756);
+  --color-neutral: oklch(37% 0.044 257.287);
+  --color-neutral-content: oklch(98% 0.003 247.858);
+  --color-info: oklch(58% 0.158 241.966);
+  --color-info-content: oklch(97% 0.013 236.62);
+  --color-success: oklch(60% 0.118 184.704);
+  --color-success-content: oklch(98% 0.014 180.72);
+  --color-warning: oklch(66% 0.179 58.318);
+  --color-warning-content: oklch(98% 0.022 95.277);
+  --color-error: oklch(58% 0.253 17.585);
+  --color-error-content: oklch(96% 0.015 12.422);
+  --radius-selector: 0.25rem;
+  --radius-field: 0.25rem;
+  --radius-box: 0.5rem;
+  --size-selector: 0.21875rem;
+  --size-field: 0.21875rem;
+  --border: 1.5px;
+  --depth: 1;
+  --noise: 0;
+}
+
+@plugin "../vendor/daisyui-theme" {
+  name: 'light';
+  default: true;
+  prefersdark: false;
+  color-scheme: 'light';
+  --color-base-100: oklch(98% 0 0);
+  --color-base-200: oklch(96% 0.001 286.375);
+  --color-base-300: oklch(92% 0.004 286.32);
+  --color-base-content: oklch(21% 0.006 285.885);
+  --color-primary: oklch(70% 0.213 47.604);
+  --color-primary-content: oklch(98% 0.016 73.684);
+  --color-secondary: oklch(55% 0.027 264.364);
+  --color-secondary-content: oklch(98% 0.002 247.839);
+  --color-accent: oklch(0% 0 0);
+  --color-accent-content: oklch(100% 0 0);
+  --color-neutral: oklch(44% 0.017 285.786);
+  --color-neutral-content: oklch(98% 0 0);
+  --color-info: oklch(62% 0.214 259.815);
+  --color-info-content: oklch(97% 0.014 254.604);
+  --color-success: oklch(70% 0.14 182.503);
+  --color-success-content: oklch(98% 0.014 180.72);
+  --color-warning: oklch(66% 0.179 58.318);
+  --color-warning-content: oklch(98% 0.022 95.277);
+  --color-error: oklch(58% 0.253 17.585);
+  --color-error-content: oklch(96% 0.015 12.422);
+  --radius-selector: 0.25rem;
+  --radius-field: 0.25rem;
+  --radius-box: 0.5rem;
+  --size-selector: 0.21875rem;
+  --size-field: 0.21875rem;
+  --border: 1.5px;
+  --depth: 1;
+  --noise: 0;
+}
+
+/* Add variants based on LiveView classes */
+@custom-variant phx-click-loading (.phx-click-loading&, .phx-click-loading &);
+@custom-variant phx-submit-loading (.phx-submit-loading&, .phx-submit-loading &);
+@custom-variant phx-change-loading (.phx-change-loading&, .phx-change-loading &);
+
+/* Use the data attribute for dark mode  */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+/* Make LiveView wrapper divs transparent for layout */
+[data-phx-session],
+[data-phx-teleported-src] {
+  display: contents;
+}
+
+/* ============================================
+   TENNIS RESERVE — Czech Luxury Design System
+   ============================================ */
+
+:root {
+  --bg: #faf8f5;
+  --bg-warm: #f5f0e8;
+  --bg-card: #ffffff;
+  --ink: #1a1a1a;
+  --ink-soft: #4a4540;
+  --muted: #8a837a;
+  --gold: #c4a85a;
+  --gold-light: #e8d9a0;
+  --gold-glow: rgba(196, 168, 90, 0.15);
+  --green: #2d9e6a;
+  --green-light: #e8f5ee;
+  --court-green: #1b7a4f;
+  --red-soft: #d45b5b;
+  --shadow-sm: 0 2px 8px rgba(15, 15, 15, 0.04);
+  --shadow-md: 0 8px 24px rgba(15, 15, 15, 0.06);
+  --shadow-lg: 0 16px 40px rgba(15, 15, 15, 0.08);
+  --radius-sm: 12px;
+  --radius-md: 20px;
+  --radius-lg: 28px;
+  --radius-pill: 999px;
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+html,
+body {
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  background: radial-gradient(circle at 10% 20%, #fdfbf7 0%, var(--bg) 40%, #f0ebe3 100%);
+  color: var(--ink);
+  line-height: 1.6;
+  letter-spacing: -0.01em;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---- Keyframe Animations ---- */
+
+@keyframes ball-bounce {
+  0% {
+    transform: translateY(-20px) scale(1);
+    opacity: 0;
+  }
+  30% {
+    transform: translateY(4px) scale(1.05, 0.95);
+    opacity: 1;
+  }
+  50% {
+    transform: translateY(-8px) scale(0.98, 1.02);
+  }
+  70% {
+    transform: translateY(2px) scale(1.01, 0.99);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes court-draw {
+  from {
+    stroke-dashoffset: 1000;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes score-tick {
+  0% {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+  60% {
+    transform: translateY(-5%);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-6px) rotate(3deg);
+  }
+}
+
+@keyframes slot-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 var(--gold-glow);
+  }
+  50% {
+    box-shadow: 0 0 0 4px var(--gold-glow);
+  }
+}
+
+@keyframes celebrate-burst {
+  0% {
+    transform: scale(0.995);
+    box-shadow: 0 0 0 0 var(--gold-glow);
+  }
+  50% {
+    transform: scale(1.005);
+    box-shadow: 0 0 0 12px transparent;
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+@keyframes glow {
+  0% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+  40% {
+    box-shadow: 0 0 0 8px color-mix(in srgb, var(--celebrate, var(--gold)) 35%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+@keyframes dash {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    r: 5;
+    opacity: 0.6;
+  }
+  50% {
+    r: 7;
+    opacity: 1;
+  }
+}
+
+/* ---- Layout ---- */
+
+.page-shell {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 48px 24px 96px;
+}
+
+.page-shell.celebrate {
+  animation: celebrate-burst 0.8s var(--ease-spring);
+}
+
+/* ---- Hero ---- */
+
+.hero {
+  display: grid;
+  grid-template-columns: repeat(18, minmax(0, 1fr));
+  gap: 24px;
+  align-items: center;
+  margin-bottom: 48px;
+}
+
+.hero > div:first-child {
+  grid-column: span 11;
+}
+
+.hero-art {
+  grid-column: span 7;
+  position: relative;
+  min-height: 200px;
+  background: linear-gradient(135deg, #f7f2e9, #efe7db);
+  border-radius: var(--radius-lg);
+  border: 1px solid #e0d7c7;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hero-svg {
+  width: 80%;
+  height: 80%;
+}
+
+.hero-svg .court-line {
+  fill: none;
+  stroke: #d4c8b0;
+  stroke-width: 1.5;
+}
+
+.hero-svg .ball {
+  fill: var(--gold);
+  opacity: 0.9;
+}
+
+/* ---- Typography ---- */
+
+.eyebrow {
+  display: inline-block;
+  text-transform: uppercase;
+  letter-spacing: 0.3em;
+  font-size: 0.68rem;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+h1 {
+  font-size: clamp(2rem, 3.4vw, 3rem);
+  margin-bottom: 8px;
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+h2 {
+  font-size: 1.15rem;
+  font-weight: 500;
+  margin-bottom: 8px;
+}
+
+h3 {
+  font-size: 1.05rem;
+  font-weight: 500;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.tiny {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+/* ---- Stat Heroes ---- */
+
+.stat-hero {
+  font-size: clamp(3rem, 6vw, 5rem);
+  font-weight: 300;
+  line-height: 1;
+  color: var(--ink);
+  letter-spacing: -0.03em;
+  overflow: hidden;
+}
+
+.stat-hero-sm {
+  font-size: clamp(1.8rem, 3vw, 2.4rem);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.stat-label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+/* ---- Gamification ---- */
+
+.urgency-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--green-light);
+  color: var(--green);
+  font-size: 0.75rem;
+  font-weight: 500;
+  margin-top: 12px;
+}
+
+.urgency-tag.low {
+  background: #fef3e2;
+  color: #b8860b;
+}
+
+.urgency-tag.critical {
+  background: #fde8e8;
+  color: var(--red-soft);
+}
+
+.progress-track {
+  height: 4px;
+  background: var(--bg-warm);
+  border-radius: 2px;
+  overflow: hidden;
+  margin-top: 10px;
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--gold);
+  border-radius: 2px;
+  transition: width 1s var(--ease-smooth);
+}
+
+.progress-fill.high {
+  background: var(--red-soft);
+}
+
+.tennis-ball-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--gold);
+  animation: float 3s ease-in-out infinite;
+}
+
+/* ---- Bento Grid ---- */
+
+.bento-grid {
+  display: grid;
+  grid-template-columns: repeat(18, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 40px;
+}
+
+.bento-card {
+  background: var(--bg-card);
+  border-radius: var(--radius-md);
+  padding: 24px;
+  border: 1px solid #ece3d6;
+  box-shadow: var(--shadow-md);
+  grid-column: span 6;
+}
+
+.bento-card.metrics {
+  grid-column: span 6;
+}
+
+.admin-grid .bento-card:first-child {
+  grid-column: span 10;
+}
+
+.admin-grid .bento-card:last-child {
+  grid-column: span 8;
+}
+
+/* ---- Suite List & Pills ---- */
+
+.suite-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.pill {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 16px;
+  border-radius: var(--radius-pill);
+  border: 1px solid #e4dccf;
+  background: #f6f1ea;
+  font-size: 0.85rem;
+  transition: all 0.25s var(--ease-smooth);
+  cursor: pointer;
+}
+
+.pill:hover {
+  border-color: var(--gold-light);
+  background: var(--gold-glow);
+}
+
+.pill.active {
+  background: var(--ink);
+  color: #fff;
+  border-color: var(--ink);
+}
+
+.pill.active .tiny {
+  color: rgba(255, 255, 255, 0.5);
+}
+
+/* ---- Forms ---- */
+
+.form-stack {
+  display: grid;
+  gap: 12px;
+}
+
+.form-stack label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+
+input,
+select,
+textarea {
+  background: #fbfaf8;
+  border: 1px solid #e8dfd2;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 0.88rem;
+  transition: border-color 0.2s;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--gold);
+  outline: none;
+}
+
+.btn-primary {
+  background: var(--ink);
+  color: #ffffff;
+  padding: 14px 20px;
+  border-radius: var(--radius-pill);
+  font-size: 0.9rem;
+  font-weight: 500;
+  border: none;
+  cursor: pointer;
+  transition: all 0.25s var(--ease-smooth);
+}
+
+.btn-primary:hover {
+  background: #333;
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+}
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid #d9d0c1;
+  padding: 10px 16px;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-ghost:hover {
+  border-color: var(--ink);
+}
+
+/* ---- Schedule ---- */
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.link {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: var(--muted);
+  transition: color 0.2s;
+}
+
+.link:hover {
+  color: var(--ink);
+}
+
+.grid-18 {
+  display: grid;
+  grid-template-columns: repeat(18, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.schedule {
+  display: grid;
+  gap: 24px;
+}
+
+.suite-block {
+  background: var(--bg-card);
+  border-radius: var(--radius-md);
+  padding: 24px;
+  border: 1px solid #ece3d6;
+  box-shadow: var(--shadow-sm);
+}
+
+.suite-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.courts {
+  display: flex;
+  gap: 8px;
+}
+
+.schedule-grid {
+  align-items: start;
+}
+
+.time-col {
+  grid-column: span 2;
+  display: grid;
+  gap: 6px;
+}
+
+.court-col {
+  grid-column: span 8;
+  display: grid;
+  gap: 6px;
+}
+
+.court-name {
+  font-size: 0.8rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  margin-bottom: 6px;
+}
+
+.time-label {
+  padding: 8px 4px;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.slot-stack {
+  display: grid;
+  gap: 6px;
+}
+
+/* ---- Slot Styles (color coded) ---- */
+
+.slot {
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  font-size: 0.78rem;
+  text-align: left;
+  transition: all 0.25s var(--ease-smooth);
+  position: relative;
+  cursor: pointer;
+}
+
+.slot.available {
+  background: var(--green-light);
+  border-color: rgba(45, 158, 106, 0.12);
+  color: var(--green);
+}
+
+.slot.available:hover {
+  background: var(--green);
+  color: #fff;
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+}
+
+.slot.booked {
+  background: var(--gold-glow);
+  border-color: var(--gold-light);
+  color: var(--ink-soft);
+  cursor: default;
+}
+
+.slot.blocked {
+  background: var(--ink);
+  color: #666;
+  cursor: default;
+}
+
+.slot.arrived {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px var(--gold-glow);
+}
+
+button:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.slot.admin {
+  cursor: pointer;
+}
+
+.slot.admin.blocked {
+  cursor: pointer;
+}
+
+.slot.admin.booked {
+  cursor: default;
+}
+
+/* ---- Metrics ---- */
+
+.metric-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.metric-row strong {
+  font-size: 1.6rem;
+  font-weight: 500;
+}
+
+.divider {
+  height: 1px;
+  background: #efe6d8;
+  margin: 16px 0;
+}
+
+/* ---- Arrivals Ledger ---- */
+
+.ledger {
+  display: grid;
+  gap: 10px;
+}
+
+.ledger-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: #f8f4ee;
+  transition: all 0.2s;
+}
+
+.ledger-row.arrived {
+  border: 1px solid var(--gold);
+  background: var(--gold-glow);
+}
+
+.ledger-row span {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.ledger-meta {
+  display: grid;
+  gap: 6px;
+  justify-items: end;
+}
+
+.block-hint {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.badge {
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  color: #fff;
+  font-size: 0.72rem;
+}
+
+.badge.booked {
+  background: var(--gold-glow);
+  border: 1px solid var(--gold-light);
+  color: var(--ink);
+}
+
+.badge.arrived {
+  background: var(--gold);
+  color: var(--ink);
+}
+
+/* ---- Auth ---- */
+
+.auth-card {
+  max-width: 440px;
+  margin: 100px auto;
+  background: var(--bg-card);
+  border-radius: var(--radius-lg);
+  padding: 36px;
+  border: 1px solid #ece3d6;
+  box-shadow: var(--shadow-lg);
+}
+
+.auth-header {
+  margin-bottom: 24px;
+}
+
+.auth-header h1 {
+  font-size: 1.8rem;
+}
+
+.auth-ball {
+  display: block;
+  margin-bottom: 16px;
+}
+
+.auth-hint {
+  margin-top: 16px;
+  font-size: 0.72rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* ---- Confetti Particle (JS-injected) ---- */
+
+.confetti-ball {
+  position: fixed;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--gold);
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* ---- Admin Hero ---- */
+
+.admin-hero {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-bottom: 40px;
+  gap: 24px;
+}
+
+.admin-hero .admin-stats {
+  display: flex;
+  gap: 32px;
+  align-items: flex-end;
+}
+
+.admin-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* ---- Responsive ---- */
+
+@media (max-width: 1024px) {
+  .hero > div:first-child {
+    grid-column: span 18;
+  }
+
+  .hero-art {
+    grid-column: span 18;
+    min-height: 140px;
+  }
+
+  .bento-card,
+  .admin-grid .bento-card:first-child,
+  .admin-grid .bento-card:last-child {
+    grid-column: span 18;
+  }
+
+  .court-col {
+    grid-column: span 9;
+  }
+
+  .admin-hero {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 768px) {
+  .page-shell {
+    padding: 32px 16px 64px;
+  }
+
+  .court-col {
+    grid-column: span 18;
+  }
+
+  .time-col {
+    grid-column: span 18;
+    display: none;
+  }
+
+  .suite-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .admin-hero .admin-stats {
+    gap: 20px;
+  }
+}
