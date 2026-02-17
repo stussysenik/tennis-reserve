@@ -17,6 +17,7 @@ defmodule TennisReserve.Application do
       TennisReserveWeb.Telemetry,
       {DNSCluster, query: Application.get_env(:tennis_reserve, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: TennisReserve.PubSub},
+      {Task.Supervisor, name: TennisReserve.NotificationSupervisor},
       # Start a worker by calling: TennisReserve.Worker.start_link(arg)
       # {TennisReserve.Worker, arg},
       storage_child,

@@ -70,6 +70,10 @@ config :phoenix, :stacktrace_depth, 20
 # Initialize plugs at runtime for faster development compilation
 config :phoenix, :plug_init_mode, :runtime
 
+config :tennis_reserve, :admin,
+  email: System.get_env("ADMIN_EMAIL") || "admin@resort.com",
+  password: System.get_env("ADMIN_PASSWORD") || "admin123"
+
 config :phoenix_live_view,
   # Include debug annotations and locations in rendered markup.
   # Changing this configuration will require mix clean and a full recompile.

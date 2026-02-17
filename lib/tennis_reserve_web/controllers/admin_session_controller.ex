@@ -12,11 +12,11 @@ defmodule TennisReserveWeb.AdminSessionController do
     if valid_admin?(email, password) do
       conn
       |> put_session(:admin_user, email)
-      |> put_flash(:info, "Welcome back.")
+      |> put_flash(:info, "Vítejte zpět.")
       |> redirect(to: "/admin/bookings")
     else
       conn
-      |> put_flash(:error, "Invalid credentials.")
+      |> put_flash(:error, "Neplatné přihlašovací údaje.")
       |> render(:new)
     end
   end
