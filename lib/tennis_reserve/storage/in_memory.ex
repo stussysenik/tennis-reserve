@@ -17,6 +17,10 @@ defmodule TennisReserve.Storage.InMemory do
     end)
   end
 
+  def list_all do
+    Agent.get(__MODULE__, fn %{bookings: bookings} -> bookings end)
+  end
+
   def get_slot(key) do
     Agent.get(__MODULE__, fn %{bookings: bookings} ->
       case Map.fetch(bookings, key) do
@@ -46,5 +50,7 @@ defmodule TennisReserve.Storage.InMemory do
     Agent.update(__MODULE__, fn %{bookings: bookings} = state ->
       %{state | bookings: Map.delete(bookings, key)}
     end)
+
+    :ok
   end
 end

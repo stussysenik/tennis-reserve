@@ -36,6 +36,7 @@ defmodule TennisReserveWeb.Router do
   scope "/admin", TennisReserveWeb do
     pipe_through [:browser, :admin_auth]
 
+    get "/bookings/export", AdminExportController, :bookings
     live "/bookings", Admin.BookingLive
   end
 

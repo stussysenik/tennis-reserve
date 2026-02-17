@@ -10,13 +10,35 @@ import Config
 config :tennis_reserve,
   generators: [timestamp_type: :utc_datetime],
   storage: TennisReserve.Storage.InMemory,
-  resend: [
-    api_key: System.get_env("RESEND_API_KEY"),
-    from: System.get_env("RESEND_FROM")
+  email: [
+    provider:
+      System.get_env("EMAIL_PROVIDER", "resend")
+      |> String.downcase()
+      |> case do
+        "postmark" -> :postmark
+        "mailersend" -> :mailersend
+        _ -> :resend
+      end,
+    api_key:
+      System.get_env("EMAIL_API_KEY") ||
+        System.get_env("RESEND_API_KEY") ||
+        System.get_env("POSTMARK_API_KEY") ||
+        System.get_env("MAILERSEND_API_KEY"),
+    from: System.get_env("EMAIL_FROM") || System.get_env("RESEND_FROM")
+  ],
+  notifications: [
+    admin_email: System.get_env("ADMIN_NOTIFY_EMAIL") || System.get_env("ADMIN_EMAIL"),
+    webhook_url: System.get_env("NOTIFY_WEBHOOK_URL")
   ],
   admin: [
     email: System.get_env("ADMIN_EMAIL"),
     password: System.get_env("ADMIN_PASSWORD")
+  ],
+  rabbitmq: [
+    enabled: System.get_env("RABBITMQ_ENABLED") == "true",
+    url: System.get_env("RABBITMQ_URL"),
+    exchange: System.get_env("RABBITMQ_EXCHANGE"),
+    exchange_type: System.get_env("RABBITMQ_EXCHANGE_TYPE")
   ],
   surreal: [
     url: System.get_env("SURREAL_URL"),
@@ -53,7 +75,7 @@ config :tailwind,
   tennis_reserve: [
     args: ~w(
       --input=assets/css/app.css
-      --output=priv/static/assets/css/app.css
+      --output=priv/static/assets/app.css
     ),
     cd: Path.expand("..", __DIR__)
   ]
