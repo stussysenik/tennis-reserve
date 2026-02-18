@@ -1,0 +1,6 @@
+.elixir_ls/
+node_modules/
+deps/
+_build/
+priv/static/assets/
+tmp/

@@ -17,6 +17,12 @@
       {Phoenix.Flash.get(@flash, :info)}
     </div>
 
+    <div :if={@demo_login} class="auth-demo" id="admin-demo-credentials">
+      <p class="auth-demo-title">Demo přístup</p>
+      <p><strong>Email:</strong> {@demo_login.email}</p>
+      <p><strong>Heslo:</strong> {@demo_login.password}</p>
+    </div>
+
     <.form
       for={%{}}
       as={:admin}
@@ -44,6 +50,8 @@
       />
       <button class="btn-primary" id="admin-login-submit" type="submit">Přihlásit</button>
     </.form>
-    <p class="auth-hint">Přístup pouze pro oprávněné správce.</p>
+    <p class="auth-hint">
+      Demo režim: použijte údaje výše. V produkci změňte ADMIN_EMAIL a ADMIN_PASSWORD.
+    </p>
   </section>
 </div>

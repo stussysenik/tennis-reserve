@@ -20,6 +20,10 @@ if System.get_env("PHX_SERVER") do
   config :tennis_reserve, TennisReserveWeb.Endpoint, server: true
 end
 
+if password = System.get_env("SITE_PASSWORD") do
+  config :tennis_reserve, site_password: password
+end
+
 if System.get_env("SURREAL_URL") do
   config :tennis_reserve, :storage, TennisReserve.Storage.Surreal
 end

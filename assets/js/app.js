@@ -36,12 +36,29 @@ const setTheme = (theme) => {
   }
 }
 
+const MOTION_STORAGE_KEY = 'tr:motion'
+
+const setMotionPreference = (preference) => {
+  if (preference === 'off') {
+    localStorage.setItem(MOTION_STORAGE_KEY, 'off')
+    document.documentElement.setAttribute('data-motion', 'off')
+  } else {
+    localStorage.setItem(MOTION_STORAGE_KEY, 'on')
+    document.documentElement.removeAttribute('data-motion')
+  }
+}
+
 if (!document.documentElement.hasAttribute('data-theme')) {
   setTheme(localStorage.getItem('phx:theme') || 'system')
 }
 
+setMotionPreference(localStorage.getItem(MOTION_STORAGE_KEY) === 'off' ? 'off' : 'on')
+
 window.addEventListener('storage', (e) => {
   if (e.key === 'phx:theme') setTheme(e.newValue || 'system')
+  if (e.key === MOTION_STORAGE_KEY) {
+    setMotionPreference(e.newValue === 'off' ? 'off' : 'on')
+  }
 })
 window.addEventListener('phx:set-theme', (e) => setTheme(e.target.dataset.phxTheme))
 

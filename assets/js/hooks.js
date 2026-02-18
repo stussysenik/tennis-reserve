@@ -1,7 +1,28 @@
+const MOTION_STORAGE_KEY = 'tr:motion'
+
+const reducedMotionEnabled = () =>
+  document.documentElement.getAttribute('data-motion') === 'off' ||
+  window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+const setMotionPreference = (preference) => {
+  if (preference === 'off') {
+    window.localStorage?.setItem(MOTION_STORAGE_KEY, 'off')
+    document.documentElement.setAttribute('data-motion', 'off')
+  } else {
+    window.localStorage?.setItem(MOTION_STORAGE_KEY, 'on')
+    document.documentElement.removeAttribute('data-motion')
+  }
+
+  window.dispatchEvent(new CustomEvent('tr:motion-change', { detail: { preference } }))
+}
+
+const readMotionPreference = () =>
+  window.localStorage?.getItem(MOTION_STORAGE_KEY) === 'off' ? 'off' : 'on'
+
 const SpringReveal = {
   mounted() {
     const el = this.el
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    if (reducedMotionEnabled()) {
       el.style.opacity = '1'
       return
     }
@@ -51,7 +72,7 @@ const ScoreTick = {
     const duration = parseInt(el.dataset.duration || '800', 10)
     const start = performance.now()
 
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    if (reducedMotionEnabled()) {
       el.textContent = target
       return
     }
@@ -71,7 +92,7 @@ const ScoreTick = {
 const BallPhysics = {
   mounted() {
     const el = this.el
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    if (reducedMotionEnabled()) return
 
     let y = 0
     let vy = 0
@@ -110,7 +131,7 @@ const BallPhysics = {
 const CourtDraw = {
   mounted() {
     const paths = this.el.querySelectorAll('.court-line')
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    if (reducedMotionEnabled()) {
       paths.forEach((p) => {
         p.style.strokeDashoffset = '0'
       })
@@ -136,7 +157,7 @@ const CelebrateBooking = {
       void this.el.offsetWidth
       this.el.classList.add('celebrate')
 
-      if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      if (!reducedMotionEnabled()) {
         this._spawnParticles(6)
       }
     })
@@ -176,4 +197,306 @@ const CelebrateBooking = {
   },
 }
 
-export const hooks = { SpringReveal, ScoreTick, BallPhysics, CourtDraw, CelebrateBooking }
+const CTAImpulse = {
+  mounted() {
+    if (reducedMotionEnabled()) return
+
+    let y = 0
+    let v = 0
+    const stiffness = 0.15
+    const damping = 0.84
+    this._frame = null
+
+    const animate = () => {
+      const force = -stiffness * y
+      v = (v + force) * damping
+      y += v
+      this.el.style.transform = `translateY(${y}px) scale(${1 - Math.min(Math.abs(y) * 0.01, 0.02)})`
+
+      if (Math.abs(y) > 0.12 || Math.abs(v) > 0.12) {
+        this._frame = requestAnimationFrame(animate)
+      } else {
+        this.el.style.transform = 'translateY(0) scale(1)'
+        this._frame = null
+      }
+    }
+
+    const impulse = (amount) => {
+      y += amount
+      if (!this._frame) this._frame = requestAnimationFrame(animate)
+    }
+
+    this._onEnter = () => impulse(-2.8)
+    this._onLeave = () => impulse(1.2)
+    this._onDown = () => impulse(-5.2)
+
+    this.el.addEventListener('mouseenter', this._onEnter)
+    this.el.addEventListener('mouseleave', this._onLeave)
+    this.el.addEventListener('mousedown', this._onDown)
+  },
+  destroyed() {
+    if (this._frame) cancelAnimationFrame(this._frame)
+    this.el.removeEventListener('mouseenter', this._onEnter)
+    this.el.removeEventListener('mouseleave', this._onLeave)
+    this.el.removeEventListener('mousedown', this._onDown)
+  },
+}
+
+const MotionToggle = {
+  mounted() {
+    this.labelEl = this.el.querySelector('[data-role="motion-label"]')
+    this._onClick = () => {
+      const nextPreference = readMotionPreference() === 'off' ? 'on' : 'off'
+      setMotionPreference(nextPreference)
+      this._render()
+    }
+    this._onMotionChange = () => this._render()
+
+    this.el.addEventListener('click', this._onClick)
+    window.addEventListener('tr:motion-change', this._onMotionChange)
+    this._render()
+  },
+  destroyed() {
+    this.el.removeEventListener('click', this._onClick)
+    window.removeEventListener('tr:motion-change', this._onMotionChange)
+  },
+  _render() {
+    const motionOff = readMotionPreference() === 'off'
+
+    this.el.setAttribute('aria-pressed', motionOff ? 'true' : 'false')
+    this.el.classList.toggle('active', motionOff)
+
+    if (this.labelEl) {
+      this.labelEl.textContent = motionOff ? 'Animace vypnuté' : 'Animace zapnuté'
+    }
+  },
+}
+
+const SlotRangePicker = {
+  mounted() {
+    this.slotMinutes = parseInt(this.el.dataset.slotMinutes || '30', 10)
+    this.drag = { active: false, start: null, end: null, pointerId: null, moved: false }
+    this._suppressClick = false
+    this._previewClearTimer = null
+
+    this._onPointerDown = (event) => {
+      const slot = this._slotFromEvent(event)
+      if (!slot) return
+
+      this._cancelPreviewClear()
+      const data = this._slotData(slot)
+      this.drag = {
+        active: true,
+        start: data,
+        end: data,
+        pointerId: event.pointerId ?? null,
+        moved: false,
+      }
+
+      if (typeof slot.setPointerCapture === 'function' && event.pointerId !== undefined) {
+        try {
+          slot.setPointerCapture(event.pointerId)
+        } catch (_error) {
+          // Ignore browsers/devices that don't allow capture for this target.
+        }
+      }
+
+      this._renderPreview()
+      event.preventDefault()
+    }
+
+    this._onPointerMove = (event) => {
+      if (!this.drag.active || !this.drag.start) return
+      if (this.drag.pointerId !== null && event.pointerId !== this.drag.pointerId) return
+
+      const slot = this._slotFromPoint(event.clientX, event.clientY)
+      if (!slot) return
+
+      const data = this._slotData(slot)
+      if (!this._sameLane(this.drag.start, data)) return
+      if (!this._rangeIsSelectable(this.drag.start, data)) return
+      if (this.drag.end && data.minuteOfDay == this.drag.end.minuteOfDay) return
+
+      this.drag.end = data
+      this.drag.moved = true
+      this._renderPreview()
+      event.preventDefault()
+    }
+
+    this._onPointerUp = (event) => {
+      this._finishDrag(event, false)
+    }
+
+    this._onPointerCancel = (event) => {
+      this._finishDrag(event, true)
+    }
+
+    this._onClickCapture = (event) => {
+      if (!this._suppressClick) return
+
+      const slot = event.target.closest('.calendar-slot')
+      if (!slot || !this.el.contains(slot)) return
+
+      event.preventDefault()
+      event.stopPropagation()
+      this._suppressClick = false
+    }
+
+    this.el.addEventListener('pointerdown', this._onPointerDown)
+    window.addEventListener('pointermove', this._onPointerMove)
+    window.addEventListener('pointerup', this._onPointerUp)
+    window.addEventListener('pointercancel', this._onPointerCancel)
+    this.el.addEventListener('click', this._onClickCapture, true)
+  },
+  updated() {
+    this._cancelPreviewClear()
+    this._clearPreview()
+  },
+  destroyed() {
+    this.el.removeEventListener('pointerdown', this._onPointerDown)
+    window.removeEventListener('pointermove', this._onPointerMove)
+    window.removeEventListener('pointerup', this._onPointerUp)
+    window.removeEventListener('pointercancel', this._onPointerCancel)
+    this.el.removeEventListener('click', this._onClickCapture, true)
+    this._cancelPreviewClear()
+  },
+  _finishDrag(event, cancelled) {
+    if (!this.drag.active || !this.drag.start || !this.drag.end) return
+    if (
+      this.drag.pointerId !== null &&
+      event &&
+      event.pointerId !== undefined &&
+      event.pointerId !== this.drag.pointerId
+    ) {
+      return
+    }
+
+    const dragStart = this.drag.start
+    const dragEnd = this.drag.end
+    const movedRange = dragStart.minuteOfDay !== dragEnd.minuteOfDay || this.drag.moved
+
+    this.drag.active = false
+
+    if (!cancelled && this._rangeIsSelectable(dragStart, dragEnd)) {
+      const { start, end } = this._ordered(dragStart, dragEnd)
+      this.pushEvent('select_range', {
+        suite: start.suite,
+        court: start.court,
+        start_time: start.time,
+        end_time: end.time,
+      })
+
+      if (movedRange) {
+        this._suppressClick = true
+        window.setTimeout(() => {
+          this._suppressClick = false
+        }, 220)
+      }
+
+      this._schedulePreviewClear()
+    } else {
+      this._clearPreview()
+    }
+
+    this.drag = { active: false, start: null, end: null, pointerId: null, moved: false }
+  },
+  _schedulePreviewClear() {
+    this._cancelPreviewClear()
+    this._previewClearTimer = window.setTimeout(() => {
+      this._clearPreview()
+      this._previewClearTimer = null
+    }, 1200)
+  },
+  _cancelPreviewClear() {
+    if (!this._previewClearTimer) return
+    clearTimeout(this._previewClearTimer)
+    this._previewClearTimer = null
+  },
+  _slotFromEvent(event) {
+    const slot = event.target.closest('.calendar-slot.status-available:not(:disabled)')
+    if (!slot || !this.el.contains(slot)) return null
+    return slot
+  },
+  _slotFromPoint(clientX, clientY) {
+    const element = document.elementFromPoint(clientX, clientY)
+    if (!element) return null
+
+    const slot = element.closest('.calendar-slot.status-available:not(:disabled)')
+    if (!slot || !this.el.contains(slot)) return null
+    return slot
+  },
+  _slotData(slot) {
+    return {
+      suite: slot.dataset.suite,
+      court: slot.dataset.court,
+      time: slot.dataset.time,
+      minuteOfDay: parseInt(slot.dataset.minuteOfDay || '0', 10),
+    }
+  },
+  _sameLane(a, b) {
+    return a.suite === b.suite && a.court === b.court
+  },
+  _ordered(a, b) {
+    if (a.minuteOfDay <= b.minuteOfDay) return { start: a, end: b }
+    return { start: b, end: a }
+  },
+  _rangeIsSelectable(a, b) {
+    if (!this._sameLane(a, b)) return false
+
+    const { start, end } = this._ordered(a, b)
+    const available = this._availableMinutes(start.suite, start.court)
+
+    for (let minute = start.minuteOfDay; minute <= end.minuteOfDay; minute += this.slotMinutes) {
+      if (!available.has(minute)) return false
+    }
+
+    return true
+  },
+  _availableMinutes(suite, court) {
+    const minutes = new Set()
+
+    this.el
+      .querySelectorAll(
+        `.calendar-slot.status-available[data-suite="${suite}"][data-court="${court}"]:not(:disabled)`,
+      )
+      .forEach((slot) => {
+        minutes.add(parseInt(slot.dataset.minuteOfDay || '0', 10))
+      })
+
+    return minutes
+  },
+  _renderPreview() {
+    this._clearPreview()
+
+    if (!this.drag.start || !this.drag.end) return
+
+    const { start, end } = this._ordered(this.drag.start, this.drag.end)
+
+    this.el
+      .querySelectorAll(
+        `.calendar-slot[data-suite="${start.suite}"][data-court="${start.court}"]:not(:disabled)`,
+      )
+      .forEach((slot) => {
+        const minute = parseInt(slot.dataset.minuteOfDay || '0', 10)
+        if (minute >= start.minuteOfDay && minute <= end.minuteOfDay) {
+          slot.classList.add('range-preview')
+        }
+      })
+  },
+  _clearPreview() {
+    this.el.querySelectorAll('.calendar-slot.range-preview').forEach((slot) => {
+      slot.classList.remove('range-preview')
+    })
+  },
+}
+
+export const hooks = {
+  SpringReveal,
+  ScoreTick,
+  BallPhysics,
+  CourtDraw,
+  CelebrateBooking,
+  CTAImpulse,
+  MotionToggle,
+  SlotRangePicker,
+}

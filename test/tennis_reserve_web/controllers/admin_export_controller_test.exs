@@ -30,14 +30,14 @@ defmodule TennisReserveWeb.AdminExportControllerTest do
     conn = get(conn, ~p"/admin/bookings/export?scope=day&date=#{date}")
 
     assert get_resp_header(conn, "content-type") |> List.first() =~ "text/csv"
-    assert get_resp_header(conn, "content-disposition") |> List.first() =~ "bookings-#{date}.csv"
+    assert get_resp_header(conn, "content-disposition") |> List.first() =~ "rezervace-#{date}.CSV"
     assert conn.resp_body =~ "CSV User"
   end
 
   test "exports all csv", %{conn: conn} do
     conn = get(conn, ~p"/admin/bookings/export?scope=all")
 
-    assert get_resp_header(conn, "content-disposition") |> List.first() =~ "bookings-all.csv"
+    assert get_resp_header(conn, "content-disposition") |> List.first() =~ "rezervace-vse.CSV"
     assert conn.resp_body =~ "CSV User"
   end
 end

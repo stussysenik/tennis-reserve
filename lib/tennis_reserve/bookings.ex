@@ -5,6 +5,7 @@ defmodule TennisReserve.Bookings do
   alias TennisReserve.Storage
 
   @type slot_key :: String.t()
+  @pubsub TennisReserve.PubSub
 
   defmodule Booking do
     @moduledoc false
@@ -114,7 +115,9 @@ defmodule TennisReserve.Bookings do
          :ok <- ensure_slot_keys_available(slot_keys),
          bookings <- build_slot_bookings(normalized_attrs, suite, court, slot_keys, :booking),
          :ok <- persist_all_slots(bookings) do
-      {:ok, hd(bookings)}
+      booking = hd(bookings)
+      notify_day_changed(booking.date, :created, booking.id)
+      {:ok, booking}
     else
       {:error, reason} -> {:error, reason}
     end
@@ -135,7 +138,9 @@ defmodule TennisReserve.Bookings do
          :ok <- ensure_slot_keys_available(slot_keys),
          bookings <- build_slot_bookings(normalized_attrs, suite, court, slot_keys, :blocked),
          :ok <- persist_all_slots(bookings) do
-      {:ok, hd(bookings)}
+      booking = hd(bookings)
+      notify_day_changed(booking.date, :blocked, booking.id)
+      {:ok, booking}
     else
       {:error, reason} -> {:error, reason}
     end
@@ -147,13 +152,41 @@ defmodule TennisReserve.Bookings do
     case Storage.get_slot(key) do
       {:ok, %{type: :blocked, slot_keys: keys}} when is_list(keys) and keys != [] ->
         Enum.each(keys, &Storage.delete_slot/1)
+        notify_day_changed(attrs.date, :unblocked, nil)
         :ok
 
       {:ok, %{type: :blocked}} ->
+        notify_day_changed(attrs.date, :unblocked, nil)
         Storage.delete_slot(key)
 
       {:ok, _booking} ->
         {:error, :cannot_unblock_booking}
+
+      {:error, reason} ->
+        {:error, reason}
+    end
+  end
+
+  def cancel_booking(attrs) do
+    key = slot_key(attrs.date, attrs.suite_id, attrs.court_id, attrs.start_time)
+
+    case Storage.get_slot(key) do
+      {:ok, %{type: :booking} = booking} ->
+        keys =
+          case booking.slot_keys do
+            keys when is_list(keys) and keys != [] -> keys
+            _ -> [booking.slot_key]
+          end
+
+        Enum.each(keys, &Storage.delete_slot/1)
+        notify_day_changed(booking.date, :cancelled, booking.id)
+        :ok
+
+      {:ok, %{type: :blocked}} ->
+        {:error, :cannot_cancel_blocked_slot}
+
+      {:ok, _} ->
+        {:error, :cannot_cancel_blocked_slot}
 
       {:error, reason} ->
         {:error, reason}
@@ -166,6 +199,7 @@ defmodule TennisReserve.Bookings do
         %{slot_booking | attendance_status: status}
       end)
 
+      notify_day_changed(booking.date, :attendance_updated, booking.id)
       {:ok, %{booking | attendance_status: status}}
     end
   end
@@ -177,11 +211,20 @@ defmodule TennisReserve.Bookings do
         %{slot_booking | payment_status: status}
       end)
 
+      notify_day_changed(booking.date, :payment_updated, booking.id)
       {:ok, %{booking | payment_status: status}}
     else
       false -> {:error, :cannot_update_blocked_slot}
       {:error, reason} -> {:error, reason}
     end
+  end
+
+  def subscribe_day(%Date{} = date) do
+    Phoenix.PubSub.subscribe(@pubsub, day_topic(date))
+  end
+
+  def unsubscribe_day(%Date{} = date) do
+    Phoenix.PubSub.unsubscribe(@pubsub, day_topic(date))
   end
 
   def day_stats(date) do
@@ -313,7 +356,7 @@ defmodule TennisReserve.Bookings do
       :unavailable -> "Vybraný čas už není k dispozici."
       :date_in_past -> "Nelze rezervovat do minulosti."
       :date_too_far -> "Rezervace je možná maximálně 30 dní dopředu."
-      :invalid_duration -> "Povolená délka je 60, 90 nebo 120 minut."
+      :invalid_duration -> "Délka rezervace musí být násobek 30 minut."
       :outside_open_hours -> "Kurt je otevřen mezi 06:00 a 22:00."
       :invalid_customer_email -> "Zadejte validní e-mail."
       :invalid_customer_name -> "Zadejte jméno zákazníka."
@@ -558,4 +601,11 @@ defmodule TennisReserve.Bookings do
       court -> {:ok, court}
     end
   end
+
+  defp notify_day_changed(%Date{} = date, action, booking_id) do
+    payload = %{action: action, booking_id: booking_id, occurred_at: DateTime.utc_now()}
+    Phoenix.PubSub.broadcast(@pubsub, day_topic(date), {:bookings_changed, date, payload})
+  end
+
+  defp day_topic(%Date{} = date), do: "bookings:day:" <> Date.to_iso8601(date)
 end

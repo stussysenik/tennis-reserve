@@ -19,6 +19,7 @@ defmodule TennisReserveWeb.Admin.BookingLive do
       |> assign(:selected_date, date)
       |> assign(:filters_form, to_form(%{"date" => Date.to_iso8601(date)}, as: :filters))
       |> assign_day()
+      |> subscribe_day_topic(date)
 
     {:ok, socket}
   end
@@ -27,10 +28,13 @@ defmodule TennisReserveWeb.Admin.BookingLive do
   def handle_event("change_date", %{"filters" => %{"date" => date_str}}, socket) do
     case Date.from_iso8601(date_str) do
       {:ok, date} ->
+        old_date = socket.assigns.selected_date
+
         socket =
           socket
           |> assign(:selected_date, date)
           |> assign(:filters_form, to_form(%{"date" => Date.to_iso8601(date)}, as: :filters))
+          |> resubscribe_day_topic(old_date, date)
           |> assign_day()
 
         {:noreply, socket}
@@ -135,6 +139,37 @@ defmodule TennisReserveWeb.Admin.BookingLive do
     end
   end
 
+  def handle_event(
+        "cancel_booking",
+        %{"suite" => suite_id, "court" => court_id, "time" => time},
+        socket
+      ) do
+    date = socket.assigns.selected_date
+    start_time = parse_time(time)
+
+    case Bookings.cancel_booking(%{
+           date: date,
+           suite_id: suite_id,
+           court_id: court_id,
+           start_time: start_time
+         }) do
+      :ok ->
+        {:noreply, socket |> assign_day() |> put_flash(:info, "Rezervace byla zrušena.")}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, "Rezervaci se nepodařilo zrušit.")}
+    end
+  end
+
+  @impl true
+  def handle_info({:bookings_changed, date, _payload}, socket) do
+    if Date.compare(date, socket.assigns.selected_date) == :eq do
+      {:noreply, assign_day(socket)}
+    else
+      {:noreply, socket}
+    end
+  end
+
   defp assign_day(socket) do
     date = socket.assigns.selected_date
 
@@ -151,8 +186,26 @@ defmodule TennisReserveWeb.Admin.BookingLive do
       stats: snapshot.stats,
       average_ticket_czk: snapshot.average_ticket_czk,
       total_booking_value_czk: snapshot.total_booking_value_czk,
+      accounting_mix: accounting_mix(snapshot.stats),
       hourly_load: hourly_load_series(Bookings.list_day(date), Bookings.suites())
     )
+  end
+
+  defp subscribe_day_topic(socket, date) do
+    if connected?(socket) do
+      Bookings.subscribe_day(date)
+    end
+
+    socket
+  end
+
+  defp resubscribe_day_topic(socket, old_date, new_date) do
+    if connected?(socket) and Date.compare(old_date, new_date) != :eq do
+      Bookings.unsubscribe_day(old_date)
+      Bookings.subscribe_day(new_date)
+    end
+
+    socket
   end
 
   defp parse_time(time) when is_binary(time) do
@@ -182,10 +235,23 @@ defmodule TennisReserveWeb.Admin.BookingLive do
   defp attendance_label(status) do
     case status do
       :arrived -> "Dorazil"
-      :no_show -> "No-show"
+      :no_show -> "Nedorazil"
       _ -> "Nepotvrzeno"
     end
   end
+
+  defp payment_label(status) do
+    if status == :paid, do: "Platba: Zaplaceno", else: "Platba: Čeká na platbu"
+  end
+
+  defp created_at_label(%DateTime{} = created_at) do
+    created_at
+    |> DateTime.to_time()
+    |> Time.to_string()
+    |> String.slice(0, 5)
+  end
+
+  defp created_at_label(_), do: "n/a"
 
   defp hourly_load_series(bookings, suites) do
     max_slots_per_hour = total_courts(suites) * 2
@@ -221,6 +287,25 @@ defmodule TennisReserveWeb.Admin.BookingLive do
 
   defp percentage(_part, 0), do: 0
   defp percentage(part, total), do: round(part / total * 100)
+
+  defp accounting_mix(stats) do
+    total = max(stats.expected_revenue_czk, 1)
+
+    [
+      %{
+        id: "paid",
+        label: "Zaplaceno",
+        value: stats.paid_revenue_czk,
+        pct: percentage(stats.paid_revenue_czk, total)
+      },
+      %{
+        id: "pending",
+        label: "Čeká úhrada",
+        value: stats.pending_revenue_czk,
+        pct: percentage(stats.pending_revenue_czk, total)
+      }
+    ]
+  end
 
   defp point_x(_index, total_points) when total_points <= 1, do: 0
 
@@ -276,8 +361,10 @@ defmodule TennisReserveWeb.Admin.BookingLive do
         <header class="hero admin-hero" id="admin-top-hero">
           <div>
             <p class="eyebrow">Tenis Čechie · Admin + účetní pohled</p>
-            <h1>Provozní dispečink a cashflow přehled</h1>
-            <p class="muted">Jedno místo pro rezervace, docházku, platby, blokace a export dat.</p>
+            <h1>Denní správa rezervací a plateb</h1>
+            <p class="muted">
+              Jedna stránka pro docházku, platby, blokace kurtů a export.
+            </p>
             <div class="admin-stats">
               <div>
                 <span
@@ -349,20 +436,24 @@ defmodule TennisReserveWeb.Admin.BookingLive do
         </header>
 
         <nav class="context-nav" id="admin-context-nav">
-          <a href="#admin-checkin-queue">Fronta</a>
-          <a href="#admin-ledger-list">Docházka</a>
-          <a href="#admin-kpi-card">KPI</a>
-          <a href="#admin-schedule-grid">Plán kurtů</a>
-          <a href="#admin-actions">Export</a>
+          <a href="#admin-checkin-queue">1. Docházka</a>
+          <a href="#admin-ledger-list">2. Platby</a>
+          <a href="#admin-kpi-card">3. Přehled</a>
+          <a href="#admin-schedule-grid">4. Plán kurtů</a>
+          <a href="#admin-actions">Exporty</a>
         </nav>
+
+        <div class="section-divider" id="admin-divider-overview" role="presentation">
+          <span>Rychlý denní přehled</span>
+        </div>
 
         <section class="focus-strip admin-focus-strip" id="admin-focus-strip">
           <article class="focus-card attention">
-            <p class="focus-label">Čeká check-in</p>
+            <p class="focus-label">Čeká potvrzení docházky</p>
             <p class="focus-value">{@stats.unknown_attendance_count}</p>
           </article>
           <article class="focus-card">
-            <p class="focus-label">No-show dnes</p>
+            <p class="focus-label">Nedorazil dnes</p>
             <p class="focus-value">{@stats.no_show_count}</p>
           </article>
           <article class="focus-card">
@@ -375,12 +466,46 @@ defmodule TennisReserveWeb.Admin.BookingLive do
           </article>
         </section>
 
+        <div class="section-divider" id="admin-divider-guide" role="presentation">
+          <span>Operační postup</span>
+        </div>
+
+        <section class="bento-grid" id="admin-quick-guide-grid">
+          <article class="bento-card span-full" phx-hook="SpringReveal" id="admin-quick-guide">
+            <h2>Rychlý postup (90 sekund)</h2>
+            <ul class="rules-list admin-guide-list">
+              <li>
+                Nejdřív potvrďte docházku: <strong>Dorazil</strong> nebo <strong>Nedorazil</strong>.
+              </li>
+              <li>Potom potvrďte platby: tlačítkem <strong>Označit zaplaceno</strong>.</li>
+              <li>Na konci dne stáhněte CSV vpravo nahoře.</li>
+              <li>
+                <strong>Jedna pravda:</strong>
+                klient i admin pracují nad stejnými rezervacemi v reálném čase.
+              </li>
+            </ul>
+          </article>
+        </section>
+
+        <section class="sync-banner" id="admin-source-truth" role="status">
+          <p>
+            Synchronizace: každá změna rezervace se propíše okamžitě do klientského i admin pohledu.
+          </p>
+          <p>
+            Neměnné jádro rezervace: ID a původní čas zůstávají, upravujete pouze stavy (docházka/platba).
+          </p>
+        </section>
+
+        <div class="section-divider" id="admin-divider-booking" role="presentation">
+          <span>Docházka a finance</span>
+        </div>
+
         <section class="bento-grid admin-grid" id="admin-bookkeeping-grid">
           <article class="bento-card" phx-hook="SpringReveal" id="admin-ledger-card">
             <h2>Docházka a platby</h2>
             <div class="queue-grid" id="admin-checkin-queue">
               <section class="queue-card">
-                <h3>Fronta check-in</h3>
+                <h3>Kdo dorazil?</h3>
                 <p class="muted">Nejdříve potvrďte, kdo dorazil.</p>
                 <div class="queue-list">
                   <%= if @checkin_queue == [] do %>
@@ -415,7 +540,7 @@ defmodule TennisReserveWeb.Admin.BookingLive do
                             phx-value-status="no_show"
                             type="button"
                           >
-                            No-show
+                            Nedorazil
                           </button>
                         </div>
                       </div>
@@ -449,7 +574,7 @@ defmodule TennisReserveWeb.Admin.BookingLive do
                           phx-value-status="paid"
                           type="button"
                         >
-                          Označit paid
+                          Označit zaplaceno
                         </button>
                       </div>
                     <% end %>
@@ -478,6 +603,9 @@ defmodule TennisReserveWeb.Admin.BookingLive do
                       <span>
                         Stav docházky: {attendance_label(booking.attendance_status)} · Cena: {booking.total_price_czk} CZK
                       </span>
+                      <span>
+                        ID: {booking.id} · Vytvořeno: {created_at_label(booking.created_at)} · Zdroj: {booking.source}
+                      </span>
                     </div>
 
                     <div class="ledger-meta">
@@ -504,7 +632,7 @@ defmodule TennisReserveWeb.Admin.BookingLive do
                           phx-value-status="no_show"
                           type="button"
                         >
-                          No-show
+                          Nedorazil
                         </button>
                         <button
                           id={"attend-clear-#{booking.id}"}
@@ -516,7 +644,7 @@ defmodule TennisReserveWeb.Admin.BookingLive do
                           phx-value-status="unknown"
                           type="button"
                         >
-                          Reset
+                          Nevybráno
                         </button>
                       </div>
 
@@ -532,10 +660,18 @@ defmodule TennisReserveWeb.Admin.BookingLive do
                         }
                         type="button"
                       >
-                        {if(booking.payment_status == :paid,
-                          do: "Platba: PAID",
-                          else: "Platba: PENDING"
-                        )}
+                        {payment_label(booking.payment_status)}
+                      </button>
+                      <button
+                        id={"cancel-booking-#{booking.id}"}
+                        class="pill destructive"
+                        phx-click="cancel_booking"
+                        phx-value-suite={booking.suite_id}
+                        phx-value-court={booking.court_id}
+                        phx-value-time={Time.to_string(booking.start_time)}
+                        type="button"
+                      >
+                        Zrušit rezervaci
                       </button>
                     </div>
                   </div>
@@ -545,7 +681,7 @@ defmodule TennisReserveWeb.Admin.BookingLive do
           </article>
 
           <article class="bento-card" phx-hook="SpringReveal" id="admin-kpi-card">
-            <h2>Bookkeeping KPI</h2>
+            <h2>Přehled plateb</h2>
             <div class="metric-row">
               <div>
                 <strong id="admin-kpi-paid">{@stats.paid_revenue_czk}</strong>
@@ -559,6 +695,20 @@ defmodule TennisReserveWeb.Admin.BookingLive do
                 <strong id="admin-kpi-ticket">{@average_ticket_czk}</strong>
                 <span class="stat-label">průměrná rezervace CZK</span>
               </div>
+            </div>
+
+            <div class="accounting-mix" id="admin-accounting-mix">
+              <%= for item <- @accounting_mix do %>
+                <div class="mix-row" id={"admin-mix-#{item.id}"}>
+                  <div class="mix-head">
+                    <strong>{item.label}</strong>
+                    <span>{item.value} CZK · {item.pct}%</span>
+                  </div>
+                  <div class="mix-track">
+                    <span class={["mix-fill", item.id]} style={"width: #{item.pct}%"}></span>
+                  </div>
+                </div>
+              <% end %>
             </div>
 
             <div class="divider"></div>
@@ -597,7 +747,7 @@ defmodule TennisReserveWeb.Admin.BookingLive do
               <span class="badge">Volný</span>
               <span class="badge booked">Obsazeno</span>
               <span class="badge arrived">Dorazil</span>
-              <span class="badge no-show">No-show</span>
+              <span class="badge no-show">Nedorazil</span>
             </div>
 
             <div class="divider"></div>
@@ -606,6 +756,10 @@ defmodule TennisReserveWeb.Admin.BookingLive do
             </span>
           </article>
         </section>
+
+        <div class="section-divider" id="admin-divider-schedule" role="presentation">
+          <span>Plán kurtů</span>
+        </div>
 
         <section class="schedule" id="admin-schedule-grid">
           <div class="section-header">

@@ -11,7 +11,7 @@ defmodule TennisReserveWeb.AdminAuth do
       conn
     else
       conn
-      |> put_flash(:error, "Please sign in to access admin.")
+      |> put_flash(:error, "Pro vstup do administrace se prosím přihlaste.")
       |> redirect(to: "/admin/login")
       |> halt()
     end

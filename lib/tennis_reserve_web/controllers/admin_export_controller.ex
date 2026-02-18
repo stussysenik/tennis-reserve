@@ -29,6 +29,6 @@ defmodule TennisReserveWeb.AdminExportController do
     end
   end
 
-  defp export_filename("day", %Date{} = date), do: "bookings-#{Date.to_iso8601(date)}.csv"
-  defp export_filename(_, _), do: "bookings-all.csv"
+  defp export_filename("day", %Date{} = date), do: "rezervace-#{Date.to_iso8601(date)}.CSV"
+  defp export_filename(_, _), do: "rezervace-vse.CSV"
 end

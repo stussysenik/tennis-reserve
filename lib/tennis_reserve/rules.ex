@@ -3,14 +3,12 @@ defmodule TennisReserve.Rules do
   Booking and pricing rules used by the prototype.
   """
 
-  @allowed_durations [60, 90, 120]
   @max_advance_days 30
   @slot_minutes 30
   @price_per_slot_czk 270
   @open_time ~T[06:00:00]
   @close_time ~T[22:00:00]
 
-  def allowed_durations, do: @allowed_durations
   def max_advance_days, do: @max_advance_days
   def slot_minutes, do: @slot_minutes
   def open_time, do: @open_time
@@ -25,7 +23,7 @@ defmodule TennisReserve.Rules do
   def rules_for_ui do
     [
       "Rezervace se vytváří online, ale finální potvrzení přijde e-mailem.",
-      "Rezervaci lze vytvořit na 60, 90 nebo 120 minut a max. 30 dní dopředu.",
+      "Délku rezervace můžete zvolit libovolně po 30 minutách (v rámci otevírací doby).",
       "Každá rezervace musí mít jméno a validní e-mail pro potvrzení.",
       "Zrušení méně než 24 hodin před začátkem může být zpoplatněno.",
       "Pokud online nenajdete volný termín, využijte telefonickou rezervaci klubu."
@@ -81,7 +79,7 @@ defmodule TennisReserve.Rules do
   defp validate_duration(%{start_time: %Time{} = start_time, end_time: %Time{} = end_time}) do
     minutes = div(Time.diff(end_time, start_time), 60)
 
-    if minutes in @allowed_durations do
+    if minutes > 0 and rem(minutes, @slot_minutes) == 0 do
       :ok
     else
       {:error, :invalid_duration}

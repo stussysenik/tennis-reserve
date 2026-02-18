@@ -34,10 +34,12 @@ defmodule TennisReserveWeb.Layouts do
   slot :inner_block, required: true
 
   def app(assigns) do
+    assigns = assign(assigns, :build_badge, TennisReserve.BuildInfo.badge())
+
     ~H"""
     <header class="app-nav" id="app-nav">
       <a href="/" class="brand-link" id="app-brand-link">
-        <img src={~p"/images/logo.svg"} width="34" />
+        <img src={~p"/images/logo.svg"} width="34" alt="Logo Tenis Čechie" />
         <span class="brand-title">Tenis Čechie</span>
       </a>
       <nav class="app-nav-links" id="app-nav-links">
@@ -55,6 +57,17 @@ defmodule TennisReserveWeb.Layouts do
         </.link>
       </nav>
       <div class="app-nav-cta">
+        <button
+          id="app-motion-toggle"
+          type="button"
+          class="btn-ghost motion-toggle"
+          phx-hook="MotionToggle"
+          aria-label="Přepnout animace"
+          title="Přepnout animace"
+        >
+          <.icon name="hero-cog-6-tooth" class="size-4" />
+          <span class="motion-toggle-label" data-role="motion-label">Animace zapnuté</span>
+        </button>
         <.link
           :if={@current_scope == :client}
           navigate={~p"/client#client-booking-form"}
@@ -73,6 +86,11 @@ defmodule TennisReserveWeb.Layouts do
     </header>
 
     <main class="app-main">{render_slot(@inner_block)}</main>
+
+    <div class="build-badge build-badge-floating" id="app-build-badge" title={@build_badge.detail}>
+      <span class="build-label">Build</span>
+      <span class="build-number">{@build_badge.number}</span>
+    </div>
 
     <.flash_group flash={@flash} />
     """

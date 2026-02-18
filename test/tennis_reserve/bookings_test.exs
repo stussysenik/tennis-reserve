@@ -86,4 +86,48 @@ defmodule TennisReserve.BookingsTest do
     assert String.contains?(csv, "id,type,date,start_time")
     assert String.contains?(csv, "Export User")
   end
+
+  test "publishes synchronized day events and supports cancellation lifecycle" do
+    date = Date.utc_today()
+    Bookings.subscribe_day(date)
+
+    attrs = %{
+      date: Date.to_iso8601(date),
+      suite_id: "royal",
+      court_id: "c2",
+      start_time: "11:00:00",
+      duration: "60",
+      customer_name: "Sync User",
+      customer_email: "sync@example.com",
+      notes: ""
+    }
+
+    assert {:ok, booking} = Bookings.create_booking(attrs)
+    assert_receive {:bookings_changed, ^date, %{action: :created, booking_id: created_id}}
+    assert created_id == booking.id
+
+    mark_attrs = %{date: date, suite_id: "royal", court_id: "c2", start_time: ~T[11:00:00]}
+
+    assert {:ok, _} = Bookings.mark_attendance(mark_attrs, :arrived)
+
+    assert_receive {:bookings_changed, ^date,
+                    %{action: :attendance_updated, booking_id: ^created_id}}
+
+    assert {:ok, _} = Bookings.mark_payment(mark_attrs, :paid)
+
+    assert_receive {:bookings_changed, ^date,
+                    %{action: :payment_updated, booking_id: ^created_id}}
+
+    assert :ok = Bookings.cancel_booking(mark_attrs)
+    assert_receive {:bookings_changed, ^date, %{action: :cancelled, booking_id: ^created_id}}
+
+    key_1 = Bookings.slot_key(date, "royal", "c2", ~T[11:00:00])
+    key_2 = Bookings.slot_key(date, "royal", "c2", ~T[11:30:00])
+    day = Bookings.list_day(date)
+
+    refute Map.has_key?(day, key_1)
+    refute Map.has_key?(day, key_2)
+
+    Bookings.unsubscribe_day(date)
+  end
 end

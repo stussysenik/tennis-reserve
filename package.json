@@ -2,6 +2,7 @@
   "name": "tennis-reserve",
   "private": true,
   "scripts": {
+    "build": "echo \"No JS build step needed\"",
     "prepare": "husky install",
     "format": "prettier --write \"**/*.{js,ts,css,md,json}\"",
     "lint": "prettier --check \"**/*.{js,ts,css,md,json}\"",
