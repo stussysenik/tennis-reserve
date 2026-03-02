@@ -1,8 +1,23 @@
+<div align="center">
+
 # TennisReserve
+
+### Luxury tennis court reservation system
+
+![Elixir](https://img.shields.io/badge/Elixir-1.18-4B275F?style=flat-square&logo=elixir&logoColor=white)
+![Phoenix](https://img.shields.io/badge/Phoenix-1.8-FD4F00?style=flat-square)
+![LiveView](https://img.shields.io/badge/LiveView-Realtime-FD4F00?style=flat-square)
+![SurrealDB](https://img.shields.io/badge/SurrealDB-Database-FF00A0?style=flat-square)
+
+[Live Demo](https://tennis-reserve-lime.vercel.app)
+
+</div>
+
+---
 
 Luxury tennis court reservation system with real-time booking, an admin dashboard, and email confirmations.
 
-**Stack:** Phoenix 1.8 &middot; LiveView &middot; Tailwind v4 &middot; SurrealDB &middot; Resend
+**Stack:** Phoenix 1.8 · LiveView · Tailwind v4 · SurrealDB · Resend
 
 ## Features
 
