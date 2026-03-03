@@ -85,3 +85,8 @@ fly deploy
 
 - `DOCS.md` architecture, domain rules, and behavior contracts
 - `PROGRESS.md` delivered scope and current status
+
+## Documentation & Proof
+- Project narrative: [docs/PROJECT_NARRATIVE.md](docs/PROJECT_NARRATIVE.md)
+- CI guard: [.github/workflows/documentation-proof.yml](.github/workflows/documentation-proof.yml)
+- This project documentation emphasizes user journey, design methodology, progress, tech stack, key concepts, and implementation evidence.
